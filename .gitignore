@@ -1,0 +1,7 @@
+# сборка (APK, стейдж, фото упражнений скачиваются tools/fetch_images.py)
+android/build/
+# ключ подписи не публикуем: build.sh создаст новый, если его нет
+*.keystore
+*.jks
+__pycache__/
+.DS_Store

@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><body style="background:#07060d;margin:0;padding:20px;display:flex;gap:20px;flex-wrap:wrap">
+<script>window.F={r1:x=>Math.round(x*10)/10,MUS:{},S:{},$:(s,p)=>(p||document).querySelector(s)};</script>
+<script src="js/plus.js"></script>
+<script>
+const all={};['neck','traps','shoulders','chest','biceps','forearms','abdominals','abductors','quadriceps','adductors','calves','middle back','lats','lower back','triceps','glutes','hamstrings'].forEach((k,i)=>all[k]=(i%5)/4);
+document.body.innerHTML='<div>'+F.bodyMap(all,500)+'</div><div>'+F.bodyMap({},500)+'</div><div>'+F.bodyMap({chest:1,triceps:.5,shoulders:.5},500)+'</div>';
+</script>

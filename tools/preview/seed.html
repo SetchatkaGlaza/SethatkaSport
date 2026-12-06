@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><body style="background:#07060d;color:#fff;font:16px sans-serif">
+<script src="js/data/programs.js"></script><script src="js/data/exercises.js"></script><script src="js/data/foods.js"></script>
+<script src="js/core.js"></script><script src="js/onboarding.js"></script><script src="js/train.js"></script><script src="js/food.js"></script><script src="js/progress.js"></script><script src="js/profile.js"></script>
+<script>
+// Демо-данные для скриншотов: 7 недель тренировок, вес, замеры, питание за 14 дней.
+localStorage.removeItem('forma.v1');
+F.S = F.blank();
+F.initEx && F.initEx();
+const S = F.S, DAY = 864e5, now = Date.now();
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+S.profile = { name: 'Валерий', sex: 'm', goal: 'mass', place: 'gym', days: 3, level: 'beginner', age: 27, height: 180, weight: 74.6, goalWeight: 78, activity: 'mid', program: 'gym3', since: now - 43 * DAY };
+S.targets = F.calcTargets(S.profile);
+S.created = now - 43 * DAY;
+const prog = PROGRAMS.find((p) => p.id === 'gym3');
+const base = { Barbell_Squat: 40, 'Barbell_Bench_Press_-_Medium_Grip': 35, Bent_Over_Barbell_Row: 30, Side_Lateral_Raise: 6, Barbell_Curl: 15 };
+const startMon = (() => { const d = new Date(now - 42 * DAY); const wd = (d.getDay() + 6) % 7; d.setDate(d.getDate() - wd); d.setHours(18, 30, 0, 0); return d.getTime(); })();
+let n = 0;
+for (let w = 0; w < 7; w++) for (const off of [0, 2, 4]) {
+  const ts = startMon + (w * 7 + off) * DAY; if (ts > now - DAY / 2) continue;
+  if (w === 3 && off === 4) continue;
+  const di = n % prog.plan.length, day = prog.plan[di];
+  const ex = day.ex.map(([id, t]) => {
+    const m = F.mode(id); const b = base[id] || (F.ex(id).q === 'dumbbell' ? 10 : m === 'wr' ? 20 : 0);
+    const wt = m === 'wr' ? Math.round((b + n * (b > 20 ? 1.25 : 0.5)) / 2.5) * 2.5 : 0;
+    const sets = Array.from({ length: 3 }, (_, i) => m === 't' ? { w: 0, r: 30 + n * 2, done: true } : { w: wt, r: [10, 9, 8][i] - (rnd() < .3 ? 1 : 0), done: true });
+    return { id, sets };
+  });
+  const wk = { id: 'demo' + n, name: day.name, progName: prog.name, start: ts, end: ts + (48 + Math.round(rnd() * 15)) * 60000, ex, prog: 'gym3', day: di, feel: [3, 4, 4, 5, 4][n % 5], comment: n === 7 ? 'Присед пошёл легче, в следующий раз +2,5 кг' : '' };
+  wk.ex.forEach((e) => { const best = F.records(e.id); e.sets.forEach((s) => { s.pr = !!(best && best.w > 0 && s.w > best.w && F.mode(e.id) === 'wr'); }); });
+  wk.vol = F.volume(wk); wk.prs = wk.ex.reduce((a, e) => a + e.sets.filter((s) => s.pr).length, 0);
+  S.workouts.push(wk); n++;
+}
+S.progDay = n % prog.plan.length;
+for (let i = 42; i >= 0; i -= 3) S.weights.push({ d: now - i * DAY, v: Math.round((72 + (42 - i) / 42 * 2.6 + (rnd() - .5) * .5) * 10) / 10 });
+S.weights[S.weights.length - 1].v = 74.6;
+S.measures.push({ d: now - 42 * DAY, waist: 82, chest: 96, arm: 33, hips: 95, thigh: 55, neck: 38 });
+S.measures.push({ d: now - 2 * DAY, waist: 81, chest: 99, arm: 34.5, hips: 96, thigh: 57, neck: 38.5 });
+const all = F.foodList(); const by = (nm) => all.find((f) => f.n === nm);
+const menus = [
+  { b: [['Овсяные хлопья сухие', 80], ['Молоко 2.5%', 200], ['Банан', 130], ['Яйцо куриное', 110]], l: [['Гречка варёная', 300], ['Куриная грудка варёная', 200], ['Огурец', 150]], d: [['Рис белый варёный', 250], ['Говядина постная сырая', 180], ['Брокколи', 150]], s: [['Творог 5%', 200], ['Грецкий орех', 30]] },
+  { b: [['Творог 5%', 250], ['Мёд', 20], ['Хлеб цельнозерновой', 60]], l: [['Борщ', 350], ['Хлеб ржаной', 80], ['Куриная грудка варёная', 150]], d: [['Горбуша', 200], ['Картофель запечённый', 300]], s: [['Кефир 1%', 300], ['Яблоко', 180]] }
+];
+for (let i = 13; i >= 0; i--) {
+  const k = F.dk(new Date(now - i * DAY)); const d = F.day(k, true); const mn = menus[i % 2];
+  Object.keys(mn).forEach((m) => { if (i === 0 && (m === 'd' || m === 's')) return; mn[m].forEach(([nm, g]) => { const f = by(nm); if (!f) return; const gg = Math.round(g * (0.85 + rnd() * 0.35) / 5) * 5; d.meals[m].push({ key: f.key, n: f.n, g: gg, k: f.k, p: f.p, f: f.f, c: f.c }); }); });
+  d.water = i === 0 ? 1250 : 2000 + Math.round(rnd() * 3) * 250;
+}
+S.recent = ['Овсяные хлопья сухие', 'Куриная грудка варёная', 'Гречка варёная', 'Творог 5%', 'Банан'].map((nm) => (by(nm) || {}).key).filter(Boolean);
+F.checkAch();
+localStorage.setItem('forma.v1', JSON.stringify(S));
+document.body.textContent = 'Демо-данные готовы: ' + S.workouts.length + ' тренировок, достижений ' + Object.keys(S.ach).length + '. Откройте phone.html';
+</script>
